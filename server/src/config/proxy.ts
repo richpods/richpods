@@ -1,4 +1,4 @@
-import { parseIntEnv } from "../utils/env.js";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 
 /**
  * Number of reverse proxies in front of the server whose `X-Forwarded-For`

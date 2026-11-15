@@ -2,17 +2,11 @@ import { cloudEvent, type CloudEvent } from "@google-cloud/functions-framework";
 import { Firestore, FieldValue } from "@google-cloud/firestore";
 import { Storage } from "@google-cloud/storage";
 import { parseBuffer } from "music-metadata";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 
 const HOSTED_EPISODES_COLLECTION = "hosted_episodes";
 const AUDIO_VALIDATIONS_COLLECTION = "audio_validations";
 const ONE_MEGABYTE = 1024 * 1024;
-
-function parseIntEnv(key: string, defaultValue: number): number {
-    const raw = process.env[key]?.trim();
-    if (!raw) return defaultValue;
-    const parsed = Number.parseInt(raw, 10);
-    return Number.isNaN(parsed) ? defaultValue : parsed;
-}
 
 const ONE_KILOBYTE = 1024;
 

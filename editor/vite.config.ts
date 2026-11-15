@@ -46,6 +46,8 @@ export default defineConfig(({ mode }) => {
             },
         },
         server: {
+            port: 5173,
+            strictPort: true,
             fs: {
                 // allow serving files from one level up to import from ../player/src
                 allow: [".."],

@@ -48,6 +48,10 @@ export default defineConfig(({ mode }) => {
                 "@richpods/shared": fileURLToPath(new URL("../shared", import.meta.url)),
             },
         },
+        server: {
+            port: 5174,
+            strictPort: true,
+        },
         test: {
             environment: "jsdom",
             exclude: [...configDefaults.exclude, "e2e/**"],

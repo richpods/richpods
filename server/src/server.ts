@@ -25,7 +25,7 @@ import { uploadRouter } from "./routes/upload.router.js";
 import { hostedRouter } from "./routes/hosted.router.js";
 import { ogRouter } from "./routes/og.router.js";
 import { audioRouter } from "./routes/audio.router.js";
-import { parseIntEnv } from "./utils/env.js";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 import { hostingConfig } from "./config/hosting.js";
 import { graphqlConfig } from "./config/graphql.js";
 import { proxyConfig } from "./config/proxy.js";

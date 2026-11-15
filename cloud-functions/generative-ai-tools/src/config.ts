@@ -1,37 +1,28 @@
+import { ThinkingLevel } from "@google/genai";
+import { parseIntEnv, parseListEnv, requireEnv } from "@richpods/shared/utils/env";
+
 const ONE_MEGABYTE = 1024 * 1024;
 
-function parseIntEnv(key: string, defaultValue: number): number {
-    const raw = process.env[key]?.trim();
-    if (!raw) return defaultValue;
-    const parsed = Number.parseInt(raw, 10);
-    return Number.isNaN(parsed) ? defaultValue : parsed;
-}
+const DEFAULT_SUMMARY_MODEL = "gemini-4-hydrogen";
+const DEFAULT_CHAPTER_MODEL = "gemini-4-argon";
 
-function parseListEnv(key: string, defaultValue: string[]): string[] {
-    const raw = process.env[key]?.trim();
-    if (!raw) return defaultValue;
-    const items = raw
-        .split(",")
-        .map((item) => item.trim())
-        .filter((item) => item.length > 0);
-    return items.length > 0 ? items : defaultValue;
-}
+const THINKING_LEVELS = {
+    MINIMAL: ThinkingLevel.MINIMAL,
+    LOW: ThinkingLevel.LOW,
+    MEDIUM: ThinkingLevel.MEDIUM,
+    HIGH: ThinkingLevel.HIGH,
+} as const;
+const DEFAULT_CHAPTER_THINKING_LEVEL = ThinkingLevel.HIGH;
+const DEFAULT_SUMMARY_THINKING_LEVEL = ThinkingLevel.HIGH;
 
-/**
- * Read a required environment variable, throwing at module load so a missing
- * value fails the function instance on cold start instead of surfacing later as
- * an opaque runtime error (e.g. `storage.bucket("")`).
- */
-function requireEnv(key: string): string {
-    const value = process.env[key]?.trim() ?? "";
-    if (value.length <= 2) {
-        throw new Error(`${key} environment variable is required`);
+function resolveThinkingLevel(taskEnvKey: string, defaultLevel: ThinkingLevel): ThinkingLevel {
+    const raw = process.env[taskEnvKey]?.trim().toUpperCase();
+    if (!raw) return defaultLevel;
+    if (!Object.hasOwn(THINKING_LEVELS, raw)) {
+        throw new Error(`${taskEnvKey} must be one of: ${Object.keys(THINKING_LEVELS).join(", ")}`);
     }
-    return value;
+    return THINKING_LEVELS[raw as keyof typeof THINKING_LEVELS];
 }
-
-const DEFAULT_SUMMARY_MODEL = "gemini-3-flash-preview";
-const DEFAULT_CHAPTER_MODEL = "gemini-3-flash-preview";
 
 // Chirp transcription (Speech-to-Text v2) uses two models depending on audio
 // length. Short audio uses Chirp 3 — newer and higher quality — which emits
@@ -68,9 +59,17 @@ export const config = {
     // geocoded ones.
     geocodingApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
     chapterModel: resolveModel("GEMINI_CHAPTER_MODEL", DEFAULT_CHAPTER_MODEL),
-    // Used to summarize Chirp transcripts (Chirp emits no summary). A cheap Flash
+    chapterThinkingLevel: resolveThinkingLevel(
+        "GEMINI_CHAPTER_THINKING_LEVEL",
+        DEFAULT_CHAPTER_THINKING_LEVEL,
+    ),
+    // Used to summarize Chirp transcripts (Chirp emits no summary). A cheap, fast
     // model fits.
     summaryModel: resolveModel("GEMINI_SUMMARY_MODEL", DEFAULT_SUMMARY_MODEL),
+    summaryThinkingLevel: resolveThinkingLevel(
+        "GEMINI_SUMMARY_THINKING_LEVEL",
+        DEFAULT_SUMMARY_THINKING_LEVEL,
+    ),
     // Short-audio model.
     chirp3: {
         apiEndpoint: process.env.CHIRP3_API_ENDPOINT?.trim() || DEFAULT_CHIRP3_API_ENDPOINT,

@@ -42,3 +42,16 @@ export function parseListEnv(envKey: string, defaultValue: string[]): string[] {
 
     return items.length > 0 ? items : defaultValue;
 }
+
+/**
+ * Reads a required environment variable, throwing at module load so a missing
+ * value fails on startup instead of surfacing later as an opaque runtime error
+ * (e.g. `storage.bucket("")`).
+ */
+export function requireEnv(envKey: string): string {
+    const value = process.env[envKey]?.trim() ?? "";
+    if (value.length <= 2) {
+        throw new Error(`${envKey} environment variable is required`);
+    }
+    return value;
+}

@@ -2,7 +2,7 @@ import got from "got";
 import { DocumentReference, FieldValue, Timestamp } from "@google-cloud/firestore";
 import { db, RICHPODS_COLLECTION } from "../config/firestore.js";
 import { fetchFeed } from "./feed.service.js";
-import { parseIntEnv } from "../utils/env.js";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 import { runCheckFlow, isFresh } from "@richpods/shared/media/check";
 import {
     assertSafePublicUrl,

@@ -1,4 +1,4 @@
-import { parseIntEnv } from "../utils/env.js";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 
 export const graphqlConfig = {
     maxDepth: parseIntEnv("GRAPHQL_MAX_DEPTH", 12, { min: 1 }),

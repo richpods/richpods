@@ -1,4 +1,4 @@
-import { parseIntEnv, parseListEnv } from "../utils/env.js";
+import { parseIntEnv, parseListEnv } from "@richpods/shared/utils/env";
 
 const ONE_MEGABYTE = 1024 * 1024;
 

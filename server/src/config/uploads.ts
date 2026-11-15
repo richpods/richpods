@@ -1,4 +1,4 @@
-import { parseIntEnv } from "../utils/env.js";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 
 export { allowedImageMimeTypes } from "@richpods/shared/media/mime";
 

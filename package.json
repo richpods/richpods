@@ -9,6 +9,7 @@
     },
     "scripts": {
         "preinstall": "node -e \"const ua = process.env.npm_config_user_agent || ''; if (!ua.includes('pnpm/')) { console.error('\\nThis repository uses pnpm. Run: corepack enable && pnpm install\\n'); process.exit(1); }\"",
+        "dev": "pnpm run build:shared && pnpm --parallel --filter @richpods/server --filter @richpods/editor --filter @richpods/player --filter @richpods/website --filter @richpods/generative-ai-tools dev",
         "dev:server": "pnpm --filter @richpods/server dev",
         "dev:editor": "pnpm --filter @richpods/editor dev",
         "dev:player": "pnpm --filter @richpods/player dev",

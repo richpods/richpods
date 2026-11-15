@@ -1,4 +1,4 @@
-import { parseBoolEnv } from "../utils/env.js";
+import { parseBoolEnv } from "@richpods/shared/utils/env";
 
 export type TaskQueueConfig = {
     queue: string;

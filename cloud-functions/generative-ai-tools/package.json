@@ -19,7 +19,7 @@
         "@google-cloud/functions-framework": "5.0.2",
         "@google-cloud/speech": "7.3.1",
         "@google-cloud/storage": "7.19.0",
-        "@google/genai": "2.6.0",
+        "@google/genai": "3.3.0",
         "got": "15.0.1",
         "joi": "18.1.2",
         "uuid": "13.0.0"

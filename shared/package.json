@@ -25,6 +25,10 @@
             "types": "./dist/utils/time.d.ts",
             "import": "./dist/utils/time.js"
         },
+        "./utils/env": {
+            "types": "./dist/utils/env.d.ts",
+            "import": "./dist/utils/env.js"
+        },
         "./utils/bytes": {
             "types": "./dist/utils/bytes.d.ts",
             "import": "./dist/utils/bytes.js"

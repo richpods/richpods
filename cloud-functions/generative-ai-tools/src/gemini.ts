@@ -1,4 +1,4 @@
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import { config } from "./config.js";
 import { log } from "./log.js";
 import type { AnalysisEntityType, AnalysisResult, Transcript, WikidataCandidate } from "./types.js";
@@ -139,7 +139,7 @@ export async function analyzeTranscript(
             systemInstruction: buildAnalysisSystemInstruction(transcript.language),
             responseMimeType: "application/json",
             responseJsonSchema: analysisResponseJsonSchema,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+            thinkingConfig: { thinkingLevel: config.chapterThinkingLevel },
         },
     });
 
@@ -246,6 +246,7 @@ export async function disambiguateWikidata(
             systemInstruction: buildDisambiguationSystemInstruction(language),
             responseMimeType: "application/json",
             responseJsonSchema: wikidataDisambiguationResponseJsonSchema,
+            thinkingConfig: { thinkingLevel: config.chapterThinkingLevel },
         },
     });
 
@@ -319,7 +320,7 @@ export async function summarizeTranscript(
         contents: [TRANSCRIPT_BEGIN_MARKER, body, TRANSCRIPT_END_MARKER].join("\n\n"),
         config: {
             systemInstruction: buildSummarySystemInstruction(language),
-            thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+            thinkingConfig: { thinkingLevel: config.summaryThinkingLevel },
         },
     });
 

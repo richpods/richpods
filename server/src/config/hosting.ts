@@ -1,4 +1,4 @@
-import { parseIntEnv } from "../utils/env.js";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 
 export { allowedCoverMimeTypes } from "@richpods/shared/media/mime";
 

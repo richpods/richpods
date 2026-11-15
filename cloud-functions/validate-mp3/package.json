@@ -21,6 +21,7 @@
         "music-metadata": "11.12.3"
     },
     "devDependencies": {
+        "@richpods/shared": "workspace:*",
         "@tsconfig/node24": "24.0.4",
         "@types/node": "25.5.2",
         "esbuild": "0.28.0",

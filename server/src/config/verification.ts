@@ -1,4 +1,4 @@
-import { parseIntEnv } from "../utils/env.js";
+import { parseIntEnv } from "@richpods/shared/utils/env";
 
 export const verificationConfig = {
     requestTtlMs: parseIntEnv("VERIFICATION_REQUEST_TTL_MS", 10 * 60 * 1000, { min: 60_000 }),
