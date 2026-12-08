@@ -1,4 +1,4 @@
-import type { GraphQLClient, RequestOptions } from "graphql-request";
+import { type GraphQLClient, type RequestOptions } from "graphql-request";
 import gql from "graphql-tag";
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
@@ -9,8 +9,7 @@ export type MakeEmpty<T extends { [key: string]: unknown }, K extends keyof T> =
     [_ in K]?: never;
 };
 export type Incremental<T> =
-    | T
-    | { [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never };
+    T | { [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never };
 type GraphQLClientRequestHeaders = RequestOptions["requestHeaders"];
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {

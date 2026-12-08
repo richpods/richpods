@@ -11,7 +11,7 @@ $breakpoints: (
 //$show-breakpoints: (xs, md, lg, xl);
 $show-breakpoints: ();
 
-@forward "sass-mq/mq" with (
+@forward "sass-mq" with (
     $breakpoints: $breakpoints,
     $show-breakpoints: $show-breakpoints
 );

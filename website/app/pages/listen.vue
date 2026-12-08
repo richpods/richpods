@@ -17,8 +17,8 @@
                 <div class="richpods-grid">
                     <RichPodCard
                         v-for="pod in allRichPods"
-                        :key="pod.id"
                         :id="pod.id"
+                        :key="pod.id"
                         :title="pod.title"
                         :description="pod.description"
                         :podcast-title="pod.origin.title"

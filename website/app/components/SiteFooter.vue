@@ -1,5 +1,5 @@
 <template>
-    <netidee-banner></netidee-banner>
+    <netidee-banner />
     <footer class="footer">
         <div class="footer-content">
             <div class="logo-wrapper">

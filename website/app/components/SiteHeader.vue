@@ -48,7 +48,7 @@
                     class="logo"
                     src="@richpods/shared/assets/images/logo-full.svg"
                     alt="RichPods"
-                />
+                >
             </NuxtLink>
         </template>
     </RipoSiteHeader>

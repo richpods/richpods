@@ -13,7 +13,7 @@
             loading="eager"
             width="400"
             height="400"
-          />
+          >
         </div>
         <div class="podcast-hero__title-group">
           <p class="podcast-hero__author">{{ podcast.itunesAuthor }}</p>

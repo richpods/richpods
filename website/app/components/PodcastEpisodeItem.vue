@@ -12,7 +12,7 @@
                 loading="lazy"
                 width="120"
                 height="120"
-            />
+            >
         </div>
         <div class="podcast-episode__body">
             <p class="podcast-episode__meta">

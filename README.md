@@ -15,7 +15,7 @@ This is a monorepo managed with [pnpm workspaces](https://pnpm.io/workspaces).
 ## Prerequisites
 
 * **Node.js ≥ 24.0.0** (see `.nvmrc` — run `nvm use` if you use nvm)
-* **pnpm ≥ 11.5.0** — enabled via [corepack](https://nodejs.org/api/corepack.html) (`corepack enable`)
+* **pnpm ≥ 12.21.0** — enabled via [corepack](https://nodejs.org/api/corepack.html) (`corepack enable`)
 
 ## Install dependencies
 

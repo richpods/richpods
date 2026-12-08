@@ -553,14 +553,15 @@ async function probeRemoteResource(parsedUrl: URL): Promise<Result<ProbeResult, 
     }
 
     try {
-        const response = await got(
-            parsedUrl,
-            withSafeRedirectValidation({
+        const response = await got(parsedUrl, {
+            ...withSafeRedirectValidation({
                 method: "HEAD",
                 timeout: { request: REQUEST_TIMEOUT_MS },
                 headers: buildRequestHeaders(parsedUrl, { Accept: "*/*" }),
             }),
-        );
+            responseType: "text",
+            resolveBodyOnly: false,
+        });
         const contentTypeHeader = response.headers["content-type"];
         const rawContentType = Array.isArray(contentTypeHeader)
             ? contentTypeHeader[0]

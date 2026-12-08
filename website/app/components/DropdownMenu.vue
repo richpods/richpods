@@ -11,7 +11,7 @@
             @keydown.arrow-up.prevent="openAndFocusLast"
             @keydown.arrow-down.prevent="openAndFocusFirst"
         >
-            <slot name="trigger" :is-open="isOpen"></slot>
+            <slot name="trigger" :is-open="isOpen" />
         </button>
         <ul
             v-if="isOpen"

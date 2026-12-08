@@ -39,8 +39,8 @@
             <div v-else-if="recentRichPods.length > 0" class="richpods-grid">
                 <RichPodCard
                     v-for="pod in recentRichPods"
-                    :key="pod.id"
                     :id="pod.id"
+                    :key="pod.id"
                     :title="pod.title"
                     :description="pod.description"
                     :podcast-title="pod.origin.title"

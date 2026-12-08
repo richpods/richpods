@@ -1,5 +1,4 @@
 import got from "got";
-import { toASCII } from "node:punycode";
 import * as cheerio from "cheerio";
 import { getMaxFeedSize, parseFeed } from "@richpods/shared/media/feed";
 import { PodcastMetadata, PodcastEpisodeSearchResult } from "../graphql.js";
@@ -210,12 +209,10 @@ async function parsePodcastFeed(feedUrl: string): Promise<ParsedPodcast> {
     }
 }
 
-// Normalize URL to ASCII (punycode) to support internationalized domains like https://erklärmir.at/
+// The WHATWG URL parser converts internationalized domains like https://erklärmir.at/ to punycode
 function normalizeUrl(input: string): string {
     try {
-        const u = new URL(input);
-        u.hostname = toASCII(u.hostname);
-        return u.toString();
+        return new URL(input).toString();
     } catch {
         return input;
     }

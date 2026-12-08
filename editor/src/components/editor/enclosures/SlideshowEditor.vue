@@ -70,21 +70,24 @@
                     :data-slide-index="index"
                     class="slide-item border border-gray-300 rounded-md bg-white"
                 >
-                    <button
-                        type="button"
-                        @click="toggleSlide(index)"
-                        class="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors"
+                    <div
+                        class="flex items-center rounded-md hover:bg-gray-50 transition-colors"
                         :class="{ 'bg-red-50': !slide.imageUrl }"
-                        :aria-expanded="openSlideIndex === index"
-                        :aria-controls="`slide-content-${index}`"
                     >
-                        <div class="flex items-center gap-3">
-                            <span
-                                class="drag-handle cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
-                                :aria-label="t('slideshowEditor.dragToReorder')"
-                            >
-                                <Icon icon="ion:menu" class="w-5 h-5" />
-                            </span>
+                        <span
+                            class="drag-handle pl-4 py-3 cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
+                            :aria-label="t('slideshowEditor.dragToReorder')"
+                            :title="t('slideshowEditor.dragToReorder')"
+                        >
+                            <Icon icon="ion:menu" class="w-5 h-5" />
+                        </span>
+                        <button
+                            type="button"
+                            @click="toggleSlide(index)"
+                            class="flex-1 min-w-0 pl-3 pr-4 py-3 flex items-center justify-between text-left"
+                            :aria-expanded="openSlideIndex === index"
+                            :aria-controls="`slide-content-${index}`"
+                        >
                             <span
                                 class="text-sm font-medium"
                                 :class="!slide.imageUrl ? 'text-red-700' : 'text-gray-700'"
@@ -98,12 +101,14 @@
                                     }}{{ slide.caption.length > 40 ? t("common.ellipsis") : "" }}
                                 </span>
                             </span>
-                        </div>
-                        <Icon
-                            :icon="openSlideIndex === index ? 'ion:chevron-up' : 'ion:chevron-down'"
-                            class="w-5 h-5 text-gray-400"
-                        />
-                    </button>
+                            <Icon
+                                :icon="
+                                    openSlideIndex === index ? 'ion:chevron-up' : 'ion:chevron-down'
+                                "
+                                class="w-5 h-5 text-gray-400"
+                            />
+                        </button>
+                    </div>
 
                     <div
                         v-show="openSlideIndex === index"
@@ -247,8 +252,12 @@ import { useUpload } from "@/composables/useUpload";
 import { useQuota } from "@/composables/useQuota";
 import { useValidation } from "@/composables/useValidation";
 import { useCurrentUserRole } from "@/composables/useCurrentUserRole";
-import { draggable } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
-import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder";
+import {
+    draggable,
+    dropTargetForElements,
+} from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
+import { combine } from "@atlaskit/pragmatic-drag-and-drop/utils/combine";
+import { reorder } from "@atlaskit/pragmatic-drag-and-drop/utils/reorder";
 import { storeToRefs } from "pinia";
 import { useRichPodStore } from "@/stores/useRichPodStore";
 import type { EditorSlide } from "@/types/editor";
@@ -522,87 +531,91 @@ function handleImageError(event: Event, index: number) {
 
 const slidesContainer = ref<HTMLElement | null>(null);
 const cleanupFunctions: Array<() => void> = [];
+const SLIDE_DRAG_TYPE = "slideshow-slide";
 
-onMounted(() => {
-    setupDragAndDrop();
-});
-
-onBeforeUnmount(() => {
+function teardownDragAndDrop() {
     cleanupFunctions.forEach((cleanup) => cleanup());
     cleanupFunctions.length = 0;
-});
+}
+
+onBeforeUnmount(teardownDragAndDrop);
 
 watch(
-    () => slides.value.length,
+    [slidesContainer, () => slides.value.length],
     () => {
-        cleanupFunctions.forEach((cleanup) => cleanup());
-        cleanupFunctions.length = 0;
+        teardownDragAndDrop();
         setupDragAndDrop();
     },
+    { flush: "post", immediate: true },
 );
+
+function readSlideIndex(element: Element): number {
+    return parseInt((element as HTMLElement).dataset.slideIndex || "0", 10);
+}
+
+function moveSlide(sourceIndex: number, destinationIndex: number) {
+    richpodStore.updateCurrentChapter((chapterState) => {
+        if (chapterState.enclosure.__typename !== "Slideshow" || !chapterState.enclosure.slides) {
+            return chapterState;
+        }
+
+        return {
+            ...chapterState,
+            enclosure: {
+                ...chapterState.enclosure,
+                slides: reorder({
+                    list: chapterState.enclosure.slides,
+                    startIndex: sourceIndex,
+                    finishIndex: destinationIndex,
+                }).map((slide) => ({ ...slide })),
+            },
+        };
+    });
+
+    if (openSlideIndex.value !== null) {
+        const previousOrder = reorder({
+            list: slides.value.map((_, slideIndex) => slideIndex),
+            startIndex: destinationIndex,
+            finishIndex: sourceIndex,
+        });
+        openSlideIndex.value = previousOrder[openSlideIndex.value] ?? null;
+    }
+}
 
 function setupDragAndDrop() {
     if (!slidesContainer.value) return;
 
-    const slideElements = slidesContainer.value.querySelectorAll(".slide-item");
+    const slideElements = slidesContainer.value.querySelectorAll<HTMLElement>(".slide-item");
 
     slideElements.forEach((element) => {
-        const handleElement = element.querySelector(".drag-handle");
+        const handleElement = element.querySelector<HTMLElement>(".drag-handle");
         if (!handleElement) return;
 
-        const cleanup = draggable({
-            element: element as HTMLElement,
-            dragHandle: handleElement as HTMLElement,
-            getInitialData: () => {
-                const index = parseInt((element as HTMLElement).dataset.slideIndex || "0", 10);
-                return { index };
-            },
-            onDrop: ({ source, location }) => {
-                const destination = location.current.dropTargets[0];
-                if (!destination) return;
+        const cleanup = combine(
+            draggable({
+                element,
+                dragHandle: handleElement,
+                getInitialData: () => ({ type: SLIDE_DRAG_TYPE, index: readSlideIndex(element) }),
+                onDrop: ({ source, location }) => {
+                    const destination = location.current.dropTargets[0];
+                    if (!destination) return;
 
-                const sourceIndex = source.data.index as number;
-                const destinationElement = destination.element;
-                const destinationIndex = parseInt(
-                    (destinationElement as HTMLElement).dataset.slideIndex || "0",
-                    10,
-                );
+                    const sourceIndex = source.data.index as number;
+                    const destinationIndex = readSlideIndex(destination.element);
+                    if (sourceIndex === destinationIndex) return;
 
-                if (sourceIndex === destinationIndex) return;
-
-                const chapter = currentChapter.value;
-                if (
-                    !chapter ||
-                    chapter.enclosure.__typename !== "Slideshow" ||
-                    !chapter.enclosure.slides
-                ) {
-                    return;
-                }
-
-                const reorderedSlides = reorder({
-                    list: chapter.enclosure.slides,
-                    startIndex: sourceIndex,
-                    finishIndex: destinationIndex,
-                });
-
-                richpodStore.updateCurrentChapter((chapterState) => {
-                    if (
-                        chapterState.enclosure.__typename !== "Slideshow" ||
-                        !chapterState.enclosure.slides
-                    ) {
-                        return chapterState;
-                    }
-
-                    return {
-                        ...chapterState,
-                        enclosure: {
-                            ...chapterState.enclosure,
-                            slides: reorderedSlides.map((slide) => ({ ...slide })),
-                        },
-                    };
-                });
-            },
-        });
+                    moveSlide(sourceIndex, destinationIndex);
+                },
+            }),
+            dropTargetForElements({
+                element,
+                canDrop: ({ source }) =>
+                    source.data.type === SLIDE_DRAG_TYPE && source.element !== element,
+                onDragEnter: () => element.classList.add("is-drop-target"),
+                onDragLeave: () => element.classList.remove("is-drop-target"),
+                onDrop: () => element.classList.remove("is-drop-target"),
+            }),
+        );
 
         cleanupFunctions.push(cleanup);
     });
@@ -612,5 +625,10 @@ function setupDragAndDrop() {
 <style lang="scss" scoped>
 .drag-handle {
     touch-action: none;
+}
+
+.slide-item.is-drop-target {
+    outline: 2px solid theme("colors.blue.500");
+    outline-offset: 1px;
 }
 </style>

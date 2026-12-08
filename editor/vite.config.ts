@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import vue from "@vitejs/plugin-vue";
-import { resolve } from "path";
+import { resolve } from "node:path";
 
 function typekitPlugin() {
     let typekitId: string | undefined;
@@ -40,9 +40,9 @@ export default defineConfig(({ mode }) => {
         ],
         resolve: {
             alias: {
-                "@": resolve(__dirname, "src"),
-                "@richpods/shared": resolve(__dirname, "../shared"),
-                "@player": resolve(__dirname, "../player/src"),
+                "@": resolve(import.meta.dirname, "src"),
+                "@richpods/shared": resolve(import.meta.dirname, "../shared"),
+                "@player": resolve(import.meta.dirname, "../player/src"),
             },
         },
         server: {

@@ -47,6 +47,43 @@ const md = new MarkdownIt({
     typographer: true,
 });
 
+type ProseMirrorNode = Editor["state"]["doc"];
+
+const LIST_TYPES = ["bulletList", "orderedList"];
+
+const listItemMarker = (node: ProseMirrorNode, parent: ProseMirrorNode | undefined): string => {
+    if (parent?.type.name !== "orderedList") {
+        return "- ";
+    }
+    const siblings = Array.from({ length: parent.childCount }, (_, index) => parent.child(index));
+    const start = typeof parent.attrs.start === "number" ? parent.attrs.start : 1;
+    return `${start + Math.max(siblings.indexOf(node), 0)}. `;
+};
+
+// Nested blocks only stay part of a list item if their lines are indented to the
+// width of the item's marker; a nested list directly follows its text to stay tight.
+const renderListItem = (
+    node: ProseMirrorNode,
+    children: string | string[] | undefined,
+    parent: ProseMirrorNode | undefined,
+): string => {
+    const blocks = (Array.isArray(children) ? children : [children ?? ""]).map((block) =>
+        block.trim(),
+    );
+    const body = blocks.reduce((result, block, index) => {
+        if (index === 0) {
+            return block;
+        }
+        const isNestedList = LIST_TYPES.includes(node.child(index).type.name);
+        return `${result}${isNestedList ? "\n" : "\n\n"}${block}`;
+    }, "");
+    const marker = listItemMarker(node, parent);
+    const indent = " ".repeat(marker.length);
+    const [firstLine = "", ...rest] = body.split("\n");
+    const indented = rest.map((line) => (line === "" ? line : `${indent}${line}`));
+    return `${[`${marker}${firstLine}`, ...indented].join("\n")}\n`;
+};
+
 type MarkdownEditorLike = {
     getJSON: () => JSONContent;
     getText: () => string;
@@ -64,11 +101,24 @@ export function useTipTapEditor() {
             let markdown = renderToMarkdown({
                 extensions,
                 content,
+                options: {
+                    // The renderer HTML-escapes every text node, but markdown takes code
+                    // verbatim, so code must be emitted from the unescaped source text.
+                    nodeMapping: {
+                        listItem: ({ node, children, parent }) =>
+                            renderListItem(node, children, parent),
+                        codeBlock: ({ node }) =>
+                            `\n\`\`\`${node.attrs.language ?? ""}\n${node.textContent}\n\`\`\`\n`,
+                    },
+                    markMapping: {
+                        code: ({ node }) => `\`${node?.text ?? ""}\``,
+                    },
+                },
             });
             // Fix: TipTap's round-trip (markdown → HTML → markdown) adds a trailing
             // newline to code blocks on each conversion. Collapse multiple newlines
             // before closing fences (``` not followed by a language identifier).
-            markdown = markdown.replace(/\n{2,}(```(?!\w))/g, "\n$1");
+            markdown = markdown.replace(/\n{2,}([ \t]*```(?!\w))/g, "\n$1");
             return markdown;
         } catch (error) {
             console.error("Error converting editor to markdown:", error);

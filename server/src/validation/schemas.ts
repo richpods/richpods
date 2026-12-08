@@ -1,5 +1,4 @@
 import Joi from "joi";
-import { toASCII } from "node:punycode";
 import { EnclosureType } from "../types/firestore.js";
 import { interactiveChartEnclosureSchema } from "./interactiveChart.js";
 import { geoMapEnclosureSchema } from "./geoMap.js";
@@ -17,9 +16,7 @@ const httpUrlUnicode = () =>
             if (u.protocol !== "http:" && u.protocol !== "https:") {
                 return helpers.error("string.uri");
             }
-            // Attempt to convert hostname to punycode; empty/invalid becomes invalid
-            const ascii = toASCII(u.hostname);
-            if (!ascii) return helpers.error("string.uri");
+            if (!u.hostname) return helpers.error("string.uri");
             return value;
         } catch {
             return helpers.error("string.uri");
