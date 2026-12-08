@@ -1,9 +1,21 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type Interactions } from "@google/genai";
 import { config } from "./config.js";
 import { log } from "./log.js";
 import type { AnalysisEntityType, AnalysisResult, Transcript, WikidataCandidate } from "./types.js";
 
 const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+
+type GenerateTextParams = Pick<
+    Interactions.InteractionCreateParams.CreateModelInteractionParamsNonStreaming,
+    "model" | "input" | "system_instruction" | "generation_config"
+>;
+
+// Requests are single-turn and carry full transcripts, so nothing is stored
+// server-side.
+async function generateText(params: GenerateTextParams): Promise<string | undefined> {
+    const interaction = await ai.interactions.create({ ...params, store: false });
+    return interaction.output_text;
+}
 
 function parseJsonResponse<T>(text: string | undefined, context: string): T {
     if (!text) {
@@ -14,6 +26,19 @@ function parseJsonResponse<T>(text: string | undefined, context: string): T {
     } catch {
         throw new Error(`Gemini returned non-JSON ${context} output`);
     }
+}
+
+async function generateJson<T>(
+    params: GenerateTextParams,
+    schema: Record<string, unknown>,
+    context: string,
+): Promise<T> {
+    const interaction = await ai.interactions.create({
+        ...params,
+        response_format: { type: "text", mime_type: "application/json", schema },
+        store: false,
+    });
+    return parseJsonResponse<T>(interaction.output_text, context);
 }
 
 const analysisResponseJsonSchema = {
@@ -132,18 +157,16 @@ export async function analyzeTranscript(
     richPodId: string,
 ): Promise<AnalysisResult> {
     log(richPodId, `Requesting analysis from ${config.chapterModel}`);
-    const response = await ai.models.generateContent({
-        model: config.chapterModel,
-        contents: buildAnalysisTranscript(transcript),
-        config: {
-            systemInstruction: buildAnalysisSystemInstruction(transcript.language),
-            responseMimeType: "application/json",
-            responseJsonSchema: analysisResponseJsonSchema,
-            thinkingConfig: { thinkingLevel: config.chapterThinkingLevel },
+    const parsed = await generateJson<Partial<AnalysisResult>>(
+        {
+            model: config.chapterModel,
+            input: buildAnalysisTranscript(transcript),
+            system_instruction: buildAnalysisSystemInstruction(transcript.language),
+            generation_config: { thinking_level: config.chapterThinkingLevel },
         },
-    });
-
-    const parsed = parseJsonResponse<Partial<AnalysisResult>>(response.text, "analysis");
+        analysisResponseJsonSchema,
+        "analysis",
+    );
     return {
         topics: parsed.topics ?? [],
         quotes: parsed.quotes ?? [],
@@ -239,20 +262,18 @@ export async function disambiguateWikidata(
         richPodId,
         `Disambiguating ${topics.length} Wikidata topic(s) with ${config.chapterModel}`,
     );
-    const response = await ai.models.generateContent({
-        model: config.chapterModel,
-        contents: buildDisambiguationUserMessage(topics),
-        config: {
-            systemInstruction: buildDisambiguationSystemInstruction(language),
-            responseMimeType: "application/json",
-            responseJsonSchema: wikidataDisambiguationResponseJsonSchema,
-            thinkingConfig: { thinkingLevel: config.chapterThinkingLevel },
-        },
-    });
-
-    const parsed = parseJsonResponse<{
+    const parsed = await generateJson<{
         selections?: Array<{ topicIndex?: number; qid?: string }>;
-    }>(response.text, "wikidata-disambiguation");
+    }>(
+        {
+            model: config.chapterModel,
+            input: buildDisambiguationUserMessage(topics),
+            system_instruction: buildDisambiguationSystemInstruction(language),
+            generation_config: { thinking_level: config.chapterThinkingLevel },
+        },
+        wikidataDisambiguationResponseJsonSchema,
+        "wikidata-disambiguation",
+    );
 
     for (const selection of parsed.selections ?? []) {
         const index = selection.topicIndex;
@@ -315,14 +336,12 @@ export async function summarizeTranscript(
 
     const body = joined.slice(0, MAX_SUMMARY_INPUT_CHARS);
     log(richPodId, `Requesting summary from ${config.summaryModel}`);
-    const response = await ai.models.generateContent({
+    const text = await generateText({
         model: config.summaryModel,
-        contents: [TRANSCRIPT_BEGIN_MARKER, body, TRANSCRIPT_END_MARKER].join("\n\n"),
-        config: {
-            systemInstruction: buildSummarySystemInstruction(language),
-            thinkingConfig: { thinkingLevel: config.summaryThinkingLevel },
-        },
+        input: [TRANSCRIPT_BEGIN_MARKER, body, TRANSCRIPT_END_MARKER].join("\n\n"),
+        system_instruction: buildSummarySystemInstruction(language),
+        generation_config: { thinking_level: config.summaryThinkingLevel },
     });
 
-    return (response.text ?? "").trim().slice(0, MAX_SUMMARY_CHARS);
+    return (text ?? "").trim().slice(0, MAX_SUMMARY_CHARS);
 }

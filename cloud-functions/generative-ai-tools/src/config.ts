@@ -1,4 +1,3 @@
-import { ThinkingLevel } from "@google/genai";
 import { parseIntEnv, parseListEnv, requireEnv } from "@richpods/shared/utils/env";
 
 const ONE_MEGABYTE = 1024 * 1024;
@@ -7,12 +6,13 @@ const DEFAULT_SUMMARY_MODEL = "gemini-4-hydrogen";
 const DEFAULT_CHAPTER_MODEL = "gemini-4-carbon";
 
 const THINKING_LEVELS = {
-    LOW: ThinkingLevel.LOW,
-    MEDIUM: ThinkingLevel.MEDIUM,
-    HIGH: ThinkingLevel.HIGH,
+    LOW: "low",
+    MEDIUM: "medium",
+    HIGH: "high",
 } as const;
-const DEFAULT_CHAPTER_THINKING_LEVEL = ThinkingLevel.HIGH;
-const DEFAULT_SUMMARY_THINKING_LEVEL = ThinkingLevel.HIGH;
+type ThinkingLevel = (typeof THINKING_LEVELS)[keyof typeof THINKING_LEVELS];
+const DEFAULT_CHAPTER_THINKING_LEVEL: ThinkingLevel = "high";
+const DEFAULT_SUMMARY_THINKING_LEVEL: ThinkingLevel = "high";
 
 function resolveThinkingLevel(taskEnvKey: string, defaultLevel: ThinkingLevel): ThinkingLevel {
     const raw = process.env[taskEnvKey]?.trim().toUpperCase();
