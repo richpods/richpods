@@ -4,10 +4,9 @@ import { parseIntEnv, parseListEnv, requireEnv } from "@richpods/shared/utils/en
 const ONE_MEGABYTE = 1024 * 1024;
 
 const DEFAULT_SUMMARY_MODEL = "gemini-4-hydrogen";
-const DEFAULT_CHAPTER_MODEL = "gemini-4-argon";
+const DEFAULT_CHAPTER_MODEL = "gemini-4-carbon";
 
 const THINKING_LEVELS = {
-    MINIMAL: ThinkingLevel.MINIMAL,
     LOW: ThinkingLevel.LOW,
     MEDIUM: ThinkingLevel.MEDIUM,
     HIGH: ThinkingLevel.HIGH,
