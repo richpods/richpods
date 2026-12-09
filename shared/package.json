@@ -45,6 +45,10 @@
             "types": "./dist/utils/fetch-error.d.ts",
             "import": "./dist/utils/fetch-error.js"
         },
+        "./utils/prompt-blocks": {
+            "types": "./dist/utils/prompt-blocks.d.ts",
+            "import": "./dist/utils/prompt-blocks.js"
+        },
         "./media/types": {
             "types": "./dist/media/types.d.ts",
             "import": "./dist/media/types.js"

@@ -11,8 +11,9 @@ const THINKING_LEVELS = {
     HIGH: "high",
 } as const;
 type ThinkingLevel = (typeof THINKING_LEVELS)[keyof typeof THINKING_LEVELS];
-const DEFAULT_CHAPTER_THINKING_LEVEL: ThinkingLevel = "high";
-const DEFAULT_SUMMARY_THINKING_LEVEL: ThinkingLevel = "high";
+const DEFAULT_CHAPTER_THINKING_LEVEL: ThinkingLevel = "medium";
+const DEFAULT_DISAMBIGUATION_THINKING_LEVEL: ThinkingLevel = "low";
+const DEFAULT_SUMMARY_THINKING_LEVEL: ThinkingLevel = "low";
 
 function resolveThinkingLevel(taskEnvKey: string, defaultLevel: ThinkingLevel): ThinkingLevel {
     const raw = process.env[taskEnvKey]?.trim().toUpperCase();
@@ -61,6 +62,10 @@ export const config = {
     chapterThinkingLevel: resolveThinkingLevel(
         "GEMINI_CHAPTER_THINKING_LEVEL",
         DEFAULT_CHAPTER_THINKING_LEVEL,
+    ),
+    disambiguationThinkingLevel: resolveThinkingLevel(
+        "GEMINI_DISAMBIGUATION_THINKING_LEVEL",
+        DEFAULT_DISAMBIGUATION_THINKING_LEVEL,
     ),
     // Used to summarize Chirp transcripts (Chirp emits no summary). A cheap, fast
     // model fits.

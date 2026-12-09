@@ -102,7 +102,7 @@ export type WikidataCandidate = {
 
 export type AnalysisQuote = {
     quoteText: string;
-    source: string;
+    source?: string;
     begin: string;
 };
 
@@ -128,6 +128,12 @@ export type GeocodedLocation = {
     latitude: number;
     longitude: number;
     viewport?: { south: number; west: number; north: number; east: number };
+};
+
+/** Feed-derived titles given to the model as context for the transcript. */
+export type EpisodeContext = {
+    podcastTitle: string;
+    episodeTitle: string;
 };
 
 export type AnalysisResult = {

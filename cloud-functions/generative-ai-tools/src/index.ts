@@ -40,7 +40,10 @@ const storage = new Storage({ projectId: config.projectId });
 type RichPodMediaDoc = {
     isHosted?: boolean;
     hostedEpisodeId?: string;
-    origin: { episode: { media: { url: string; type: string; length: number } } };
+    origin: {
+        title?: string;
+        episode: { title?: string; media: { url: string; type: string; length: number } };
+    };
 };
 
 type HostedEpisodeDoc = {
@@ -452,7 +455,7 @@ async function runChapters(richPodId: string): Promise<void> {
     const startedAt = Date.now();
     log(richPodId, "Starting chapter generation");
 
-    await loadRichPod(richPodId);
+    const richpod = await loadRichPod(richPodId);
 
     const cached = await loadCachedTranscript(richPodId);
     if (!cached) {
@@ -466,7 +469,14 @@ async function runChapters(richPodId: string): Promise<void> {
     });
     log(richPodId, "State → GENERATING");
 
-    const analysis = await analyzeTranscript(transcript, richPodId);
+    const analysis = await analyzeTranscript(
+        transcript,
+        {
+            podcastTitle: richpod.origin?.title ?? "",
+            episodeTitle: richpod.origin?.episode?.title ?? "",
+        },
+        richPodId,
+    );
     log(
         richPodId,
         `Analysis complete: ${analysis.topics.length} topic(s), ${analysis.quotes.length} quote(s), ` +
