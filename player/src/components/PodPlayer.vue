@@ -394,6 +394,13 @@ function toggleShareDialog() {
     background: var(--richpod-chapter-background);
 }
 
+body.window-scroll-lock {
+    .chapter-flow,
+    :deep(.sidebar-scroll) {
+        overflow-y: hidden;
+    }
+}
+
 // Desktop layout: content on the left, integrated sidebar on the right.
 @container player (min-width: #{theme.$richpod-desktop-breakpoint}) {
     .player-wrapper {

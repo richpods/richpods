@@ -1,5 +1,10 @@
 <template>
-    <dialog :aria-labelledby="headingId" class="modal-dialog" ref="dialog">
+    <dialog
+        :aria-labelledby="headingId"
+        class="modal-dialog"
+        ref="dialog"
+        @close="disableScrollLock"
+    >
         <slot name="closeButton">
             <form method="dialog">
                 <button class="close-button">{{ t("common.close") }}</button>
@@ -12,8 +17,9 @@
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { onBeforeUnmount, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
+import { disableScrollLock, enableScrollLock } from "../utils/scrollLock.ts";
 
 const headingId = `dialog-heading-${Math.floor(Math.random() * 100)}`;
 const dialog = useTemplateRef("dialog");
@@ -26,8 +32,13 @@ function toggle() {
         dialog.value.close();
     } else {
         dialog.value.showModal();
+        enableScrollLock();
     }
 }
+
+onBeforeUnmount(() => {
+    if (dialog.value?.open) disableScrollLock();
+});
 
 function close() {
     if (dialog.value) {
@@ -56,6 +67,7 @@ defineExpose({
     border-radius: 11px;
     box-shadow: 0 3px 6px #00000029;
     overflow: hidden;
+    overscroll-behavior: contain;
     padding: 0;
 
     &[open] {
@@ -84,6 +96,7 @@ defineExpose({
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+    overscroll-behavior: contain;
     padding: 1em;
 }
 </style>
