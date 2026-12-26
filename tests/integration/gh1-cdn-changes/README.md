@@ -6,17 +6,18 @@ Simulates a podcast CDN that rotates audio URLs. Old URLs return 404, but episod
 
 ## Setup
 
-1. Deploy to a PHP webhost with `mod_rewrite`.
-2. Place `rp-demo-1.mp3` and `rp-demo-2.mp3` next to `index.php`.
-3. Open the root URL -- the dashboard has full documentation.
+1. Deploy `index.php` and `.htaccess` to an Apache host with PHP, `mod_rewrite`, and permission to use rewrite rules in `.htaccess`.
+2. Ensure PHP can create and update `state.json` in the same directory.
+3. If the checkout omits the test audio, place two MP3s named `rp-demo-1.mp3` and `rp-demo-2.mp3` next to `index.php`.
+4. Open the deployment URL and check that the dashboard lists both episodes. Rotate the token and confirm the old audio URLs return 404 while the feed lists working URLs with the same episode GUIDs.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.php` | PHP router -- handles all requests |
+| `index.php` | PHP router for the dashboard, feed, simulated CDN, and controls |
 | `.htaccess` | Apache rewrite rules to route through `index.php` |
-| `state.json` | Auto-created on first request; stores current CDN token and history |
+| `state.json` | Created on the first request to the router to store the current CDN token and history |
 
 ## Endpoints
 

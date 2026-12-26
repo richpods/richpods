@@ -8,27 +8,30 @@
 * **Player** (`player/`) — An embeddable Vue.js-based player that delivers the enriched multimedia content to listeners in sync with podcast audio playback.
 * **Server** (`server/`) — A GraphQL API that powers the editor, player, and website, backed by Google Firestore and Cloud Storage.
 * **Website** (`website/`) — A public-facing Nuxt site that introduces the RichPods project and serves as its landing page.
-* **Shared** (`shared/`) — A library of shared Vue components, composables, TypeScript utilities (e.g. i18n/language helpers), and static assets (SVGs, logos, fonts) consumed by the editor, player, and website.
+* **Shared** (`shared/`) — Vue components and assets for the frontends, plus TypeScript utilities for language handling, roles, and media checks used across the workspace.
 
 This is a monorepo managed with [pnpm workspaces](https://pnpm.io/workspaces).
 
 ## Prerequisites
 
 * **Node.js ≥ 26.0.0** (see `.nvmrc` — run `nvm use` if you use nvm)
-* **pnpm ≥ 12.21.0** — enabled via [corepack](https://nodejs.org/api/corepack.html) (`corepack enable`)
+* **[pnpm](https://pnpm.io/installation) ≥ 12.21.0** — the root `package.json` pins the project version
 
 ## Install dependencies
 
-From the repository root, a single install covers every workspace:
+If you need pnpm, install the pinned version from the repository root.
 
 ```bash
-corepack enable
+npm install --global "$(node -p "require('./package.json').packageManager")"
+```
+
+Then install dependencies for all workspaces.
+
+```bash
 pnpm install
 ```
 
-If you already have pnpm installed globally, `corepack enable` is optional — corepack only needs to be enabled if you don't have pnpm installed, as it will automatically provide the correct version declared in `package.json`.
-
-Commit the generated `pnpm-lock.yaml` so CI and Docker builds are reproducible.
+Commit any dependency changes together with the updated `pnpm-lock.yaml`. If your checkout lacks font files, follow the [font setup instructions](#fonts) before starting a frontend.
 
 ## Workspaces overview
 
@@ -40,24 +43,25 @@ Commit the generated `pnpm-lock.yaml` so CI and Docker builds are reproducible.
 | `shared/` | `@richpods/shared` | Shared Vue components, composables, and assets |
 | `website/` | `@richpods/website` | Public-facing Nuxt website |
 | `cloud-functions/validate-mp3` | `@richpods/validate-mp3` | Cloud Function: MP3 validation on upload |
-| `cloud-functions/check-verifications` | `@richpods/check-verifications` | Cloud Function: daily feed verification check |
+| `cloud-functions/check-verifications` | `@richpods/check-verifications` | HTTP function for scheduled feed verification checks |
 | `cloud-functions/check-media` | `@richpods/check-media` | Cloud Function: episode media availability check |
 | `cloud-functions/generative-ai-tools` | `@richpods/generative-ai-tools` | Cloud Function: AI transcript & chapter generation |
 
 ## Running workspaces
 
-You can start any workspace from the repo root using `pnpm` filters or root scripts. Start them in the following order:
+Run these commands from the repository root in separate terminals. Start the server first, then the frontends you need.
 
 ### 1. Server (GraphQL API)
 
+Follow the [server setup instructions](server/README.md#local-development) to configure `server/.env.development`, credentials, and browser origins. The server loads `server/.env` by default, so specify the development file explicitly.
+
 ```bash
-pnpm dev:server
-# or: pnpm --filter @richpods/server dev
+DOTENV_CONFIG_PATH=.env.development pnpm dev:server
 ```
 
-> The server requires environment variables. Copy `server/.env.example` to `server/.env.development` and fill in the values.
-
 ### 2. Editor (Vite dev server)
+
+Configure [Firebase Auth and the API endpoint](editor/README.md#local-development) in `editor/.env.development`.
 
 ```bash
 pnpm dev:editor
@@ -66,12 +70,16 @@ pnpm dev:editor
 
 ### 3. Player (Vite dev server)
 
+Set the [GraphQL endpoint](player/README.md#configuration) in `player/.env.development`. The player runs at `http://localhost:5174/player/`.
+
 ```bash
 pnpm dev:player
 # or: pnpm --filter @richpods/player dev
 ```
 
 ### 4. Website (Nuxt dev server)
+
+See the [website README](website/README.md#local-development) to configure links to the local player and editor.
 
 ```bash
 pnpm dev:website
@@ -80,7 +88,7 @@ pnpm dev:website
 
 ### Shared package
 
-The `@richpods/shared` package provides shared TypeScript modules (e.g. i18n/language utilities) and static assets (SVGs, logos, fonts) consumed by the editor, player, and website. It has no dev server. When you change its TypeScript source files, you might rebuild it so other workspaces pick up the changes:
+The server and Cloud Functions consume compiled TypeScript from `@richpods/shared`. The server builds it on startup. Rebuild it after changing shared TypeScript or before building a function directly.
 
 ```bash
 pnpm build:shared
@@ -89,49 +97,68 @@ pnpm build:shared
 
 ## Building
 
-Build a single workspace:
+Build individual workspaces from the repository root. Build the shared package before running `build:functions` on a fresh checkout.
 
 ```bash
 pnpm build:server
 pnpm build:editor
 pnpm build:player
 pnpm build:website
+pnpm build:shared
 pnpm build:functions   # all cloud-functions/* workspaces
 ```
 
-Or build every workspace at once:
+To build every workspace at once, run the following command.
 
 ```bash
 pnpm build:all
 ```
 
-## User roles (Firebase custom claims)
+## Preparing a Cloud Function for manual deployment
 
-User roles are stored in Firebase Auth custom claims under `role`.
-
-Supported role values:
-
-* `super_admin`
-* `editor`
-* `none` (removes the role claim)
-
-Set or remove a role from the repository root:
+The [deployment action](.github/actions/prepare-gcf-deploy/action.yml) builds a standalone package because the function's development dependencies use `workspace:` and `catalog:` references that need the monorepo. For a manual deployment, run the following commands from the repository root after installing dependencies. Choose `check-verifications` or `validate-mp3` for `FUNCTION_NAME`.
 
 ```bash
-pnpm --filter @richpods/server set-user-role <firebaseUid> <super_admin|editor|none>
+FUNCTION_NAME=check-verifications
+pnpm --filter "@richpods/$FUNCTION_NAME..." build
+DEPLOY_DIR="$(mktemp -d)"
+
+node - "$FUNCTION_NAME" "$DEPLOY_DIR" <<'NODE'
+const fs = require("node:fs");
+const [, , name, target] = process.argv;
+const source = `./cloud-functions/${name}`;
+const { devDependencies, scripts, ...pkg } = require(`${source}/package.json`);
+fs.mkdirSync(`${target}/build`);
+fs.copyFileSync(`${source}/build/index.js`, `${target}/build/index.js`);
+fs.writeFileSync(
+    `${target}/package.json`,
+    JSON.stringify({ ...pkg, scripts: { start: scripts.start } }, null, 4) + "\n",
+);
+NODE
+
+(cd "$DEPLOY_DIR" && pnpm install --lockfile-only)
 ```
 
-**Notes:**
+After the build and lockfile generation succeed, use the same shell for the deployment command in [Check Verifications](cloud-functions/check-verifications/README.md#deployment) or [Validate MP3](cloud-functions/validate-mp3/README.md#deployment). The temporary directory contains the bundled entry point, production manifest, and standalone lockfile.
 
-* This command updates Firebase custom claims only.
-* The caller must have Firebase Admin credentials configured for the server workspace.
-* Role changes take effect when the client presents a fresh ID token (for example after token refresh or re-login).
+## User roles (Firebase custom claims)
+
+Firebase Auth stores the user's role in the `role` custom claim. To set it, replace `FIREBASE_UID` with the user's Firebase UID and choose `editor` or `super_admin`. Pass `none` to remove the claim.
+
+```bash
+pnpm build:shared
+pnpm --filter @richpods/server set-user-role FIREBASE_UID editor
+```
+
+The command requires Firebase Admin credentials in the server workspace. Changes take effect when the client presents a fresh ID token, for example after signing in again.
 
 ## Testing
 
 ```bash
+pnpm test:shared
 pnpm test:server
-pnpm test:player
+pnpm test:player --run
+pnpm --filter @richpods/check-verifications test
 ```
 
 ## Keeping package versions in sync
@@ -145,7 +172,7 @@ When you want to upgrade shared dependencies:
 
 ## Verification
 
-RichPods uses a verification system to help listeners trust content. Each `PodcastOrigin` embedded in a RichPod document carries a `verified` boolean that is set at creation time. When a RichPod is created, the server checks whether the user has successfully verified ownership of the podcast feed (via the email-based verification flow). If so, `origin.verified` is set to `true`; otherwise it is `false`.
+When an editor imports an episode, the server sets `origin.verified` according to the editor's email verification status for that feed. RichPods created from hosted episodes start with `origin.verified` set to `true`.
 
 
 ## Podcast opt-out
@@ -154,8 +181,6 @@ RichPods respects the [PSP-1 `<podcast:locked>` tag](https://github.com/Podcast-
 
 
 ## Open Source Projects used
-
-This is just a quick overview over the main Open Source projects used. The whole project incorporates a much higher number of Open Source and free software.
 
 ### Frameworks & Core
 
@@ -188,7 +213,7 @@ This is just a quick overview over the main Open Source projects used. The whole
 
 ## Fonts
 
-Font files are not included in this repository. Download them manually and place them in `shared/assets/fonts/`:
+The public repository omits the fonts. If `shared/assets/fonts/` already contains them, skip this step. Otherwise, download the fonts below and match the filenames and formats used in [the editor](editor/src/style.css), [the player](player/src/assets/base.scss), and [the website](website/app/assets/styles/base.scss).
 
 | Font | Download | Target directory | License |
 |---|---|---|---|
@@ -199,6 +224,6 @@ Font files are not included in this repository. Download them manually and place
 
 ## Supported by Netidee Call 19
 
-Netidee supports Internet and Open Source ideas with up to 60.000 Euro in funding. If you are working on an Open Source projects and are permanent resident in Austria, [apply](https://netidee.at/einreichen) for your own funding! You find more information about our Netidee grant on our [Netidee project page](https://www.netidee.at/richpodsorg).
+Netidee supported RichPods through Call 19. Read about [our project](https://www.netidee.at/richpodsorg) or check the [application requirements](https://netidee.at/einreichen) for funding your own open source project.
 
 <img src="shared/assets/images/netidee-projekte-w1000.webp" alt="Netidee" width="300" />

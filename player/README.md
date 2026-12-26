@@ -2,14 +2,11 @@
 
 The player is a Vue 3 SPA that renders a single RichPod by ID and is designed to be embeddable in other websites.
 
-## Requirements
-
-- Node.js 26+
-- pnpm (via `corepack enable`)
+Follow the [workspace prerequisites](../README.md#prerequisites) and [installation instructions](../README.md#install-dependencies) before starting the player.
 
 ## Configuration
 
-Set the GraphQL endpoint in `player/.env` (see `.env.example`):
+Set the GraphQL endpoint in `player/.env.development` (see [the example](.env.example)).
 
 ```env
 VITE_GRAPHQL_ENDPOINT=http://localhost:4000/graphql
@@ -17,15 +14,16 @@ VITE_GRAPHQL_ENDPOINT=http://localhost:4000/graphql
 
 ## Local development
 
+Start the [GraphQL server](../server/README.md#local-development), then run the following command from the repository root.
+
 ```sh
-pnpm install
 pnpm --filter @richpods/player dev
 ```
 
-The app is served under `/player/`. Open:
+Vite serves the player on port 5174. Replace `<richPodId>` with a published RichPod ID. Set `VITE_BASE_PATH` to override the default `/player/` path.
 
 ```text
-http://localhost:5173/player/<richPodId>
+http://localhost:5174/player/<richPodId>
 ```
 
 ## Scripts

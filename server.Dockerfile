@@ -1,18 +1,20 @@
-# Build stage
-FROM node:26.15.1-alpine AS builder
-
-ARG COMMIT_HASH
-RUN test -n "$COMMIT_HASH" || (echo "ERROR: COMMIT_HASH build arg is required" && exit 1)
-
+FROM node:26.15.1-alpine AS base
 WORKDIR /app
+
+FROM base AS workspace
+COPY --from=ghcr.io/pnpm/pnpm:12.25.1-alpine /opt/pnpm /opt/pnpm
+ENV PATH="/opt/pnpm:${PATH}"
 
 # Copy root workspace files for pnpm install
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY server/package.json ./server/
 COPY shared/package.json ./shared/
 
-# Install all dependencies (including dev dependencies for build)
-RUN corepack enable && pnpm install --frozen-lockfile --filter @richpods/server...
+FROM workspace AS prod-deps
+RUN pnpm --filter @richpods/server... install --prod --frozen-lockfile
+
+FROM workspace AS builder
+RUN pnpm --filter @richpods/server... install --frozen-lockfile
 
 # Copy shared workspace (server builds it via build:shared)
 COPY shared ./shared
@@ -26,10 +28,12 @@ COPY server/src ./server/src
 # Build the application
 WORKDIR /app/server
 RUN pnpm run build
+ARG COMMIT_HASH
+RUN test -n "$COMMIT_HASH" || (echo "ERROR: COMMIT_HASH build arg is required" && exit 1)
 RUN printf '{"commitHash":"%s"}\n' "$COMMIT_HASH" > build/build-info.json
 
 # Production stage
-FROM node:26.15.1-alpine AS production
+FROM base AS production
 
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
@@ -38,15 +42,7 @@ RUN apk add --no-cache dumb-init
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001
 
-WORKDIR /app
-
-# Copy root workspace files for pnpm install
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
-COPY server/package.json ./server/
-COPY shared/package.json ./shared/
-
-# Install only production dependencies for the server workspace and its local workspace deps.
-RUN corepack enable && pnpm install --prod --frozen-lockfile --filter @richpods/server...
+COPY --from=prod-deps /app/ ./
 
 # Copy built shared workspace
 COPY --from=builder --chown=nodejs:nodejs /app/shared/dist ./shared/dist
