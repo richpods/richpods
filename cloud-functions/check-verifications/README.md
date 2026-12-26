@@ -52,7 +52,7 @@ Deploy using `gcloud`:
 ```bash
 gcloud functions deploy check-verifications \
     --gen2 \
-    --runtime=nodejs24 \
+    --runtime=nodejs26 \
     --region=YOUR_REGION \
     --source=cloud-functions/check-verifications \
     --entry-point=checkVerifications \

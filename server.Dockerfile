@@ -1,5 +1,5 @@
 # Build stage
-FROM node:24-alpine AS builder
+FROM node:26.15.1-alpine AS builder
 
 ARG COMMIT_HASH
 RUN test -n "$COMMIT_HASH" || (echo "ERROR: COMMIT_HASH build arg is required" && exit 1)
@@ -7,7 +7,7 @@ RUN test -n "$COMMIT_HASH" || (echo "ERROR: COMMIT_HASH build arg is required" &
 WORKDIR /app
 
 # Copy root workspace files for pnpm install
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY server/package.json ./server/
 COPY shared/package.json ./shared/
 
@@ -29,7 +29,7 @@ RUN pnpm run build
 RUN printf '{"commitHash":"%s"}\n' "$COMMIT_HASH" > build/build-info.json
 
 # Production stage
-FROM node:24-alpine AS production
+FROM node:26.15.1-alpine AS production
 
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
@@ -41,7 +41,7 @@ RUN addgroup -g 1001 -S nodejs && \
 WORKDIR /app
 
 # Copy root workspace files for pnpm install
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY server/package.json ./server/
 COPY shared/package.json ./shared/
 

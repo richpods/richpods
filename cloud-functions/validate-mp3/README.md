@@ -98,7 +98,7 @@ Deploy using `gcloud`:
 ```bash
 gcloud functions deploy validate-mp3 \
     --gen2 \
-    --runtime=nodejs24 \
+    --runtime=nodejs26 \
     --region=YOUR_REGION \
     --source=cloud-functions/validate-mp3 \
     --entry-point=validateMp3 \

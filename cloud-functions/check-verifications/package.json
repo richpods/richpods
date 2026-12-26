@@ -5,11 +5,11 @@
     "type": "module",
     "main": "build/index.js",
     "engines": {
-        "node": ">=24.0.0",
+        "node": ">=26.0.0",
         "pnpm": ">=12.21.0"
     },
     "scripts": {
-        "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=build/index.js --external:@google-cloud/firestore --external:@google-cloud/functions-framework --external:got --external:xml2js",
+        "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --target=node26 --format=esm --outfile=build/index.js --external:@google-cloud/firestore --external:@google-cloud/functions-framework --external:got --external:xml2js",
         "clean": "rimraf build",
         "start": "npx @google-cloud/functions-framework --target=checkVerifications --signature-type=http",
         "test": "node --test \"tests/**/*.test.ts\""
@@ -22,7 +22,7 @@
     },
     "devDependencies": {
         "@richpods/shared": "workspace:*",
-        "@tsconfig/node24": "catalog:",
+        "@tsconfig/node26": "catalog:",
         "@types/node": "catalog:",
         "@types/xml2js": "0.4.14",
         "esbuild": "0.28.2",

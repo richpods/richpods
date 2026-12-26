@@ -4,7 +4,7 @@ The player is a Vue 3 SPA that renders a single RichPod by ID and is designed to
 
 ## Requirements
 
-- Node.js 24+
+- Node.js 26+
 - pnpm (via `corepack enable`)
 
 ## Configuration

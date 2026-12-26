@@ -58,7 +58,7 @@
         "@graphql-codegen/typescript": "catalog:",
         "@graphql-codegen/typescript-graphql-request": "catalog:",
         "@graphql-codegen/typescript-operations": "catalog:",
-        "@tsconfig/node24": "catalog:",
+        "@tsconfig/node26": "catalog:",
         "@types/lodash.merge": "4.6.9",
         "@types/node": "catalog:",
         "@vitejs/plugin-vue": "6.0.11",
