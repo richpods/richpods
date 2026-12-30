@@ -1,8 +1,8 @@
-FROM node:26.15.1-alpine AS base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 WORKDIR /app
 
 FROM base AS workspace
-COPY --from=ghcr.io/pnpm/pnpm:12.25.1-alpine /opt/pnpm /opt/pnpm
+COPY --from=ghcr.io/pnpm/pnpm:12.25.1-alpine@sha256:19e526cf8380cd8327c4a4a63f552329b0c3f7d90b5d23708f5989729b426d7e /opt/pnpm /opt/pnpm
 ENV PATH="/opt/pnpm:${PATH}"
 
 # Copy root workspace files for pnpm install
